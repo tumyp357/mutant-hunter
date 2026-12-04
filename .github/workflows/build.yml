@@ -22,7 +22,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
           pip install "setuptools<70" wheel cython==0.29.36 buildozer
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-33" "build-tools;33.0.2"
+          sudo ln -sfn $ANDROID_HOME/cmdline-tools/latest $ANDROID_HOME/tools
+          yes | sudo $ANDROID_HOME/tools/bin/sdkmanager "platforms;android-33" "build-tools;33.0.2"
+          sudo chmod -R a+rwX $ANDROID_HOME
       - name: Build APK
         run: |
           buildozer -v android debug
@@ -31,3 +33,4 @@ jobs:
         with:
           name: mutant-hunter-apk
           path: bin/*.apk
+

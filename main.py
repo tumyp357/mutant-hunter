@@ -493,18 +493,21 @@ class GameRoot(FloatLayout):
         else:
             self.b_log = f"{self.enemy['name']} вырвался!"; self.draw_battle(); Clock.schedule_once(self.b_enemy_turn, 0.9)
 
-    def b_heal(self, *args):
+        def b_heal(self, *args):
         if self.b_lock: return
-hi = next((i for i in INVENTORY if i["type"] == "heal"), None)
-if not hi or hi["count"] <= 0: self.b_log = "Аптечки закончились!"; self.draw_battle(); return
-self.b_lock = True; hi["count"] -= 1; play_sfx("heal")
-self.fighter["hp"] = min(self.fighter["max_hp"], self.fighter["hp"] + 30)
-self.b_log = f"Аптечка: HP {self.fighter['hp']}/{self.fighter['max_hp']}!"; self.draw_battle()
-Clock.schedule_once(self.b_enemy_turn, 0.9)
-def finish_battle(self):
-stop_bgm(); self.step_cd = 45; save_progress(self.cur_loc, self.px, self.py); self.show_world()
+        hi = next((i for i in INVENTORY if i["type"] == "heal"), None)
+        if not hi or hi["count"] <= 0: self.b_log = "Аптечки закончились!"; self.draw_battle(); return
+        self.b_lock = True; hi["count"] -= 1; play_sfx("heal")
+        self.fighter["hp"] = min(self.fighter["max_hp"], self.fighter["hp"] + 30)
+        self.b_log = f"Аптечка: HP {self.fighter['hp']}/{self.fighter['max_hp']}!"; self.draw_battle()
+        Clock.schedule_once(self.b_enemy_turn, 0.9)
+
+    def finish_battle(self):
+        stop_bgm(); self.step_cd = 45; save_progress(self.cur_loc, self.px, self.py); self.show_world()
+
 class MutantHunterApp(App):
-def build(self):
-return GameRoot()
-if name == "main":
-MutantHunterApp().run()
+    def build(self):
+        return GameRoot()
+
+if __name__ == "__main__":
+    MutantHunterApp().run()

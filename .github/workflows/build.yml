@@ -1,8 +1,6 @@
 name: Build Android APK
 on:
   push:
-    paths:
-      - 'main.py'
   workflow_dispatch:
 
 jobs:
@@ -18,10 +16,11 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
-          pip install buildozer cython==0.29.36
+          pip install "setuptools<70" wheel cython==0.29.36 buildozer
       - name: Build APK
         run: |
-          yes | buildozer -v android debug
+          echo "android.accept_sdk_license = True" >> buildozer.spec
+          buildozer -v android debug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

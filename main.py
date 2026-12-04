@@ -5,7 +5,7 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.widget import Widget
-from kivy.graphics import Color, Rectangle, Ellipse
+from kivy.graphics import Color, Rectangle, Ellipse, Triangle, Line
 from kivy.clock import Clock
 from kivy.core.window import Window
 
@@ -32,6 +32,7 @@ class GameRoot(FloatLayout):
         saved = load_progress()
         self.cur_loc, self.px, self.py = saved if saved else ("camp", 130.0, 205.0)
         self.psize, self.speed, self.step_cd = 28.0, 3.0, 0
+        self.facing = "down"
         self.move_dir = {"up": False, "down": False, "left": False, "right": False}
         self.state = "MENU"
         self.map_view = Widget()
@@ -48,16 +49,19 @@ class GameRoot(FloatLayout):
         self.state = "MENU"
         self.clear_ui()
         with self.canvas.before:
-            Color(0.09, 0.11, 0.16, 1)
+            Color(0.08, 0.11, 0.16, 1)
             Rectangle(pos=(0, 0), size=Window.size)
-        box = BoxLayout(orientation="vertical", spacing=20, padding=60, size_hint=(0.7, 0.65), pos_hint={"center_x": 0.5, "center_y": 0.5})
-        box.add_widget(Label(text="MUTANT HUNTER", font_size="38sp", bold=True, color=(0.39, 0.9, 0.51, 1)))
-        box.add_widget(Label(text="Исследуй локации, лови мутантов и победи Босса!", font_size="16sp", color=(0.7, 0.78, 0.88, 1)))
-        btn = Button(text="ИГРАТЬ", font_size="24sp", bold=True, background_color=(0.24, 0.71, 0.35, 1))
+            Color(0.14, 0.22, 0.28, 0.6)
+            Ellipse(pos=(Window.width*0.1, Window.height*0.15), size=(260, 260))
+            Color(0.18, 0.35, 0.25, 0.5)
+            Ellipse(pos=(Window.width*0.65, Window.height*0.45), size=(220, 220))
+        box = BoxLayout(orientation="vertical", spacing=18, padding=55, size_hint=(0.72, 0.68), pos_hint={"center_x": 0.5, "center_y": 0.5})
+        box.add_widget(Label(text="MUTANT HUNTER", font_size="40sp", bold=True, color=(0.39, 0.92, 0.52, 1)))
+        box.add_widget(Label(text="Исследуй локации, лови мутантов и победи Титана!", font_size="16sp", color=(0.75, 0.82, 0.90, 1)))
+        btn = Button(text="ИГРАТЬ", font_size="24sp", bold=True, background_color=(0.22, 0.72, 0.36, 1))
         btn.bind(on_release=lambda *a: (play_sfx("click"), self.show_world()))
         box.add_widget(btn)
         self.add_widget(box)
-
     def show_world(self, *args):
         stop_bgm()
         self.state = "WORLD"
@@ -67,18 +71,18 @@ class GameRoot(FloatLayout):
 
         top = BoxLayout(size_hint=(0.96, 0.09), pos_hint={"center_x": 0.5, "top": 0.98}, spacing=8)
         loc_name = LOCATIONS[self.cur_loc]["name"]
-        top.add_widget(Label(text=f"[b]{loc_name}[/b]", markup=True, font_size="15sp", color=(0.4, 0.95, 0.55, 1)))
-        top.add_widget(Label(text=f"[b]Монеты: {PLAYER_STATS['coins']}[/b]", markup=True, font_size="15sp", color=(0.95, 0.77, 0.06, 1)))
-        b_bag = Button(text="Рюкзак", size_hint_x=0.35, background_color=(0.18, 0.45, 0.28, 1))
+        top.add_widget(Label(text=f"[b]{loc_name}[/b]", markup=True, font_size="15sp", color=(0.45, 0.98, 0.58, 1)))
+        top.add_widget(Label(text=f"[b]Монеты: {PLAYER_STATS['coins']}[/b]", markup=True, font_size="15sp", color=(0.98, 0.80, 0.12, 1)))
+        b_bag = Button(text="Рюкзак", size_hint_x=0.35, background_color=(0.16, 0.48, 0.30, 1))
         b_bag.bind(on_release=lambda *a: (play_sfx("click"), self.show_bag("ITEMS")))
-        b_menu = Button(text="Меню", size_hint_x=0.3, background_color=(0.2, 0.24, 0.32, 1))
+        b_menu = Button(text="Меню", size_hint_x=0.3, background_color=(0.18, 0.22, 0.30, 1))
         b_menu.bind(on_release=self.show_menu)
         top.add_widget(b_bag); top.add_widget(b_menu)
         self.add_widget(top)
 
         dpad = [("up", "^", 0.11, 0.24), ("down", "v", 0.11, 0.04), ("left", "<", 0.03, 0.14), ("right", ">", 0.19, 0.14)]
         for d, txt, rx, ry in dpad:
-            b = Button(text=txt, font_size="22sp", bold=True, size_hint=(0.075, 0.11), pos_hint={"x": rx, "y": ry}, background_color=(1, 1, 1, 0.45))
+            b = Button(text=txt, font_size="22sp", bold=True, size_hint=(0.075, 0.11), pos_hint={"x": rx, "y": ry}, background_color=(1, 1, 1, 0.42))
             b.bind(on_press=lambda inst, k=d: self.move_dir.update({k: True}))
             b.bind(on_release=lambda inst, k=d: self.move_dir.update({k: False}))
             self.add_widget(b)
@@ -95,34 +99,69 @@ class GameRoot(FloatLayout):
                     x, y = c * tw, yr * th
                     Color(*loc["bg"])
                     Rectangle(pos=(x, y), size=(tw + 1, th + 1))
+                    if (r + c) % 3 == 0 and ch == "0":
+                        Color(*loc["tall"], 0.45)
+                        Rectangle(pos=(x + tw*0.25, y + th*0.25), size=(3, 6))
+                        Rectangle(pos=(x + tw*0.65, y + th*0.55), size=(3, 6))
                     if ch == "1":
-                        Color(0.36, 0.23, 0.13, 1); Rectangle(pos=(x + tw*0.38, y), size=(tw*0.24, th*0.45))
-                        Color(*loc["wall"]); Ellipse(pos=(x + tw*0.08, y + th*0.25), size=(tw*0.84, th*0.72))
+                        Color(0, 0, 0, 0.22); Ellipse(pos=(x + tw*0.12, y + 2), size=(tw*0.76, th*0.28))
+                        Color(0.36, 0.22, 0.12, 1); Rectangle(pos=(x + tw*0.38, y + th*0.08), size=(tw*0.24, th*0.42))
+                        Color(*loc["wall"]); Ellipse(pos=(x + tw*0.06, y + th*0.28), size=(tw*0.88, th*0.68))
+                        Color(1, 1, 1, 0.12); Ellipse(pos=(x + tw*0.18, y + th*0.52), size=(tw*0.45, th*0.35))
                     elif ch == "2":
                         Color(*loc["tall"]); Rectangle(pos=(x + 2, y + 2), size=(tw - 4, th - 4))
+                        Color(0.10, 0.30, 0.10, 0.65)
+                        for gx in (0.2, 0.48, 0.74):
+                            Triangle(points=[x + tw*gx, y + 3, x + tw*(gx+0.1), y + th*0.75, x + tw*(gx+0.18), y + 3])
                     elif ch == "3":
                         Color(*loc["path"]); Rectangle(pos=(x, y), size=(tw + 1, th + 1))
+                        if (r * 7 + c) % 4 == 0:
+                            Color(0.55, 0.45, 0.33, 0.5); Ellipse(pos=(x + tw*0.3, y + th*0.4), size=(6, 4))
                     elif ch == "4":
                         Color(*loc["water"]); Rectangle(pos=(x, y), size=(tw + 1, th + 1))
+                        Color(1, 1, 1, 0.28); Line(points=[x + tw*0.15, y + th*0.6, x + tw*0.55, y + th*0.6], width=1.4)
                     elif ch == "5":
-                        Color(0.65, 0.48, 0.32, 1); Rectangle(pos=(x, y), size=(tw + 1, th + 1))
+                        Color(0.66, 0.50, 0.34, 1); Rectangle(pos=(x, y), size=(tw + 1, th + 1))
+                        Color(0.45, 0.32, 0.20, 1); Line(rectangle=(x, y, tw, th), width=1.1)
+                        Color(0.85, 0.93, 1.0, 0.85); Rectangle(pos=(x + tw*0.28, y + th*0.32), size=(tw*0.44, th*0.38))
                     elif ch == "6":
-                        Color(*((0.16, 0.5, 0.73, 1) if r < 5 else (0.15, 0.68, 0.38, 1)))
+                        is_shop = (r < 5)
+                        Color(*((0.14, 0.46, 0.70, 1) if is_shop else (0.14, 0.62, 0.36, 1)))
                         Rectangle(pos=(x, y), size=(tw + 1, th + 1))
+                        Color(1, 1, 1, 0.18); Rectangle(pos=(x, y + th*0.78), size=(tw + 1, th*0.22))
                     elif ch == "7":
-                        Color(0.12, 0.38, 0.55, 1); Rectangle(pos=(x, y), size=(tw, th))
+                        Color(0.10, 0.32, 0.48, 1); Rectangle(pos=(x, y), size=(tw, th))
+                        Color(0.98, 0.80, 0.12, 1); Ellipse(pos=(x + tw*0.28, y + th*0.28), size=(tw*0.44, th*0.44))
                     elif ch == "8":
-                        Color(0.12, 0.52, 0.29, 1); Rectangle(pos=(x, y), size=(tw, th))
+                        Color(0.10, 0.46, 0.26, 1); Rectangle(pos=(x, y), size=(tw, th))
+                        Color(0.95, 0.25, 0.25, 1)
+                        Rectangle(pos=(x + tw*0.42, y + th*0.2), size=(tw*0.16, th*0.6))
+                        Rectangle(pos=(x + tw*0.2, y + th*0.42), size=(tw*0.6, th*0.16))
                     elif ch == "9":
-                        Color(0.16, 0.5, 0.73, 1); Rectangle(pos=(x + 4, y + 4), size=(tw - 8, th - 8))
+                        Color(0.15, 0.20, 0.28, 1); Rectangle(pos=(x + 3, y + 3), size=(tw - 6, th - 6))
+                        Color(0.25, 0.85, 0.95, 1); Rectangle(pos=(x + 7, y + th*0.35), size=(tw - 14, th*0.48))
                     elif ch == "B":
-                        Color(0.56, 0.27, 0.68, 1); Ellipse(pos=(x + 2, y + 2), size=(tw - 4, th - 4))
+                        Color(0, 0, 0, 0.35); Ellipse(pos=(x + 2, y), size=(tw - 4, th*0.3))
+                        Color(0.52, 0.22, 0.65, 1); Ellipse(pos=(x + 2, y + 4), size=(tw - 4, th - 4))
+                        Color(0.9, 0.85, 0.95, 1)
+                        Triangle(points=[x + 4, y + th*0.75, x, y + th*1.05, x + tw*0.3, y + th*0.85])
+                        Triangle(points=[x + tw - 4, y + th*0.75, x + tw, y + th*1.05, x + tw*0.7, y + th*0.85])
+                        Color(1, 0.15, 0.15, 1)
+                        Ellipse(pos=(x + tw*0.25, y + th*0.5), size=(5, 5))
+                        Ellipse(pos=(x + tw*0.62, y + th*0.5), size=(5, 5))
 
             sx, sy = (self.px / 800.0) * w, ((480.0 - self.py - self.psize) / 480.0) * h
             sw, sh = (self.psize / 800.0) * w, (self.psize / 480.0) * h
-            Color(0.85, 0.25, 0.25, 1); Rectangle(pos=(sx, sy), size=(sw, sh*0.68))
-            Color(0.96, 0.80, 0.65, 1); Ellipse(pos=(sx + sw*0.12, sy + sh*0.55), size=(sw*0.76, sh*0.48))
-
+            Color(0, 0, 0, 0.28); Ellipse(pos=(sx + sw*0.1, sy - 2), size=(sw*0.8, sh*0.25))
+            Color(0.25, 0.30, 0.38, 1); Rectangle(pos=(sx + sw*0.02, sy + sh*0.25), size=(sw*0.96, sh*0.38))
+            Color(0.16, 0.45, 0.78, 1); Rectangle(pos=(sx + sw*0.15, sy + sh*0.12), size=(sw*0.70, sh*0.48))
+            Color(0.96, 0.80, 0.65, 1); Ellipse(pos=(sx + sw*0.16, sy + sh*0.52), size=(sw*0.68, sh*0.45))
+            Color(0.85, 0.20, 0.20, 1); Ellipse(pos=(sx + sw*0.14, sy + sh*0.74), size=(sw*0.72, sh*0.28))
+            Color(0.1, 0.1, 0.1, 1)
+            ex = sw*0.28 if self.facing == "left" else (sw*0.58 if self.facing == "right" else sw*0.32)
+            Ellipse(pos=(sx + ex, sy + sh*0.64), size=(3.5, 3.5))
+            if self.facing in ("up", "down"):
+                Ellipse(pos=(sx + sw*0.58, sy + sh*0.64), size=(3.5, 3.5))
     def can_move(self, nx, ny):
         grid = LOCATIONS[self.cur_loc]["map"]
         for cx, cy in [(nx, ny), (nx+self.psize, ny), (nx, ny+self.psize), (nx+self.psize, ny+self.psize)]:
@@ -136,6 +175,10 @@ class GameRoot(FloatLayout):
         dx = (-self.speed if self.move_dir["left"] else 0) + (self.speed if self.move_dir["right"] else 0)
         dy = (-self.speed if self.move_dir["up"] else 0) + (self.speed if self.move_dir["down"] else 0)
         if not dx and not dy: return
+        if dx < 0: self.facing = "left"
+        elif dx > 0: self.facing = "right"
+        elif dy < 0: self.facing = "up"
+        elif dy > 0: self.facing = "down"
         if dx and self.can_move(self.px + dx, self.py): self.px += dx
         if dy and self.can_move(self.px, self.py + dy): self.py += dy
         self.draw_map_canvas()
@@ -169,6 +212,7 @@ class GameRoot(FloatLayout):
                     self.move_dir = {k: False for k in self.move_dir}; self.start_battle(is_boss=False)
                 else:
                     self.step_cd = 60
+
     def show_shop(self, msg):
         self.state = "SHOP"; self.clear_ui()
         box = BoxLayout(orientation="vertical", padding=25, spacing=10)
@@ -191,7 +235,6 @@ class GameRoot(FloatLayout):
             self.show_shop(f"Куплено: {it['name']}!")
         else:
             play_sfx("click"); self.show_shop("Недостаточно монет!")
-
     def show_center(self, msg):
         self.state = "CENTER"; self.clear_ui()
         box = BoxLayout(orientation="vertical", padding=25, spacing=10)
@@ -277,6 +320,37 @@ class GameRoot(FloatLayout):
             self.show_bag("ITEMS", f"{TEAM[0]['name']} вылечен до {TEAM[0]['hp']} HP!")
         else:
             self.show_bag("ITEMS", "Используется в бою или пустошах!")
+    def draw_mutant_sprite(self, m, cx, cy, rad, is_player=False):
+        Color(0, 0, 0, 0.35)
+        Ellipse(pos=(cx - rad*1.15, cy - rad*1.08), size=(rad*2.3, rad*0.55))
+        Color(*m["color"])
+        Ellipse(pos=(cx - rad, cy - rad*0.85), size=(rad*2, rad*1.85))
+        Color(1, 1, 1, 0.16)
+        Ellipse(pos=(cx - rad*0.55, cy + rad*0.05), size=(rad*0.95, rad*0.65))
+        Color(*m["color"])
+        Triangle(points=[cx - rad*0.75, cy + rad*0.65, cx - rad*0.95, cy + rad*1.28, cx - rad*0.25, cy + rad*0.85])
+        Triangle(points=[cx + rad*0.75, cy + rad*0.65, cx + rad*0.95, cy + rad*1.28, cx + rad*0.25, cy + rad*0.85])
+        if m["type"] == "Электро":
+            Color(1.0, 0.95, 0.25, 1)
+            Line(points=[cx - rad*1.25, cy + rad*0.2, cx - rad*0.95, cy + rad*0.45, cx - rad*1.15, cy + rad*0.7], width=2.0)
+            Line(points=[cx + rad*1.25, cy + rad*0.2, cx + rad*0.95, cy + rad*0.45, cx + rad*1.15, cy + rad*0.7], width=2.0)
+        ex = cx + rad*0.28 if is_player else cx - rad*0.42
+        Color(1, 1, 1, 1)
+        Ellipse(pos=(ex - 11, cy + rad*0.12), size=(14, 14))
+        Ellipse(pos=(ex + 11, cy + rad*0.12), size=(14, 14))
+        Color(0.08, 0.08, 0.1, 1)
+        px_off = -7 if is_player else -10
+        Ellipse(pos=(ex + px_off, cy + rad*0.16), size=(7, 7))
+        Ellipse(pos=(ex + px_off + 22, cy + rad*0.16), size=(7, 7))
+
+    def draw_hp_bar(self, x, y, w, h, hp, max_hp):
+        Color(0.18, 0.22, 0.28, 1)
+        Rectangle(pos=(x, y), size=(w, h))
+        ratio = max(0.0, min(1.0, hp / float(max_hp)))
+        col = (0.2, 0.85, 0.4, 1) if ratio > 0.5 else ((0.95, 0.75, 0.1, 1) if ratio > 0.25 else (0.9, 0.22, 0.2, 1))
+        Color(*col)
+        Rectangle(pos=(x + 2, y + 2), size=((w - 4) * ratio, h - 4))
+
     def start_battle(self, is_boss=False):
         self.state = "BATTLE"
         start_bgm()
@@ -296,10 +370,14 @@ class GameRoot(FloatLayout):
 
     def draw_battle(self):
         self.clear_ui()
+        w, h = Window.size
         with self.canvas.before:
-            Color(0.09, 0.13, 0.17, 1); Rectangle(pos=(0, 0), size=Window.size)
-            Color(*self.enemy["color"]); Ellipse(pos=(Window.width*0.68, Window.height*0.52), size=(90, 90))
-            Color(*self.fighter["color"]); Ellipse(pos=(Window.width*0.18, Window.height*0.35), size=(100, 100))
+            Color(0.09, 0.14, 0.19, 1); Rectangle(pos=(0, 0), size=Window.size)
+            Color(0.15, 0.24, 0.28, 1); Rectangle(pos=(0, 0), size=(w, h*0.48))
+            self.draw_mutant_sprite(self.enemy, w*0.73, h*0.60, 56 if self.is_boss else 44, is_player=False)
+            self.draw_mutant_sprite(self.fighter, w*0.24, h*0.44, 48, is_player=True)
+            self.draw_hp_bar(w*0.28, h*0.81, w*0.28, 14, self.fighter["hp"], self.fighter["max_hp"])
+            self.draw_hp_bar(w*0.66, h*0.81, w*0.28, 14, self.enemy["hp"], self.enemy["max_hp"])
 
         box = BoxLayout(orientation="vertical", padding=15, spacing=8)
         top = BoxLayout(size_hint_y=0.22, spacing=10)
@@ -312,7 +390,7 @@ class GameRoot(FloatLayout):
         top.add_widget(Label(text=f"[b]{self.enemy['name']}[/b] Ур.{self.enemy['lvl']}{st_e}\nHP: {self.enemy['hp']}/{self.enemy['max_hp']}", markup=True, font_size="15sp", color=(1, 0.6, 0.6, 1)))
         box.add_widget(top)
         box.add_widget(Widget())
-        box.add_widget(Label(text=self.b_log, size_hint_y=0.14, font_size="15sp", bold=True, color=(0.95, 0.77, 0.06, 1)))
+        box.add_widget(Label(text=self.b_log, size_hint_y=0.14, font_size="15sp", bold=True, color=(0.98, 0.80, 0.12, 1)))
 
         acts = BoxLayout(size_hint_y=0.22, spacing=8)
         balls = next((i["count"] for i in INVENTORY if i["type"] == "ball"), 0)
@@ -417,19 +495,16 @@ class GameRoot(FloatLayout):
 
     def b_heal(self, *args):
         if self.b_lock: return
-        hi = next((i for i in INVENTORY if i["type"] == "heal"), None)
-        if not hi or hi["count"] <= 0: self.b_log = "Аптечки закончились!"; self.draw_battle(); return
-        self.b_lock = True; hi["count"] -= 1; play_sfx("heal")
-        self.fighter["hp"] = min(self.fighter["max_hp"], self.fighter["hp"] + 30)
-        self.b_log = f"Аптечка: HP {self.fighter['hp']}/{self.fighter['max_hp']}!"; self.draw_battle()
-        Clock.schedule_once(self.b_enemy_turn, 0.9)
-
-    def finish_battle(self):
-        stop_bgm(); self.step_cd = 45; save_progress(self.cur_loc, self.px, self.py); self.show_world()
-
+hi = next((i for i in INVENTORY if i["type"] == "heal"), None)
+if not hi or hi["count"] <= 0: self.b_log = "Аптечки закончились!"; self.draw_battle(); return
+self.b_lock = True; hi["count"] -= 1; play_sfx("heal")
+self.fighter["hp"] = min(self.fighter["max_hp"], self.fighter["hp"] + 30)
+self.b_log = f"Аптечка: HP {self.fighter['hp']}/{self.fighter['max_hp']}!"; self.draw_battle()
+Clock.schedule_once(self.b_enemy_turn, 0.9)
+def finish_battle(self):
+stop_bgm(); self.step_cd = 45; save_progress(self.cur_loc, self.px, self.py); self.show_world()
 class MutantHunterApp(App):
-    def build(self):
-        return GameRoot()
-
-if __name__ == "__main__":
-    MutantHunterApp().run()
+def build(self):
+return GameRoot()
+if name == "main":
+MutantHunterApp().run()

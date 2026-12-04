@@ -21,7 +21,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
-          pip install "setuptools<70" wheel cython==0.29.36 git+https://github.com
+          pip install "setuptools<70" wheel cython==0.29.36
+          git clone --depth 1 --branch master https://github.com /tmp/buildozer
+          pip install /tmp/buildozer
       - name: Build APK
         run: |
           buildozer -v android debug

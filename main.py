@@ -165,8 +165,9 @@ class GameRoot(FloatLayout):
     def can_move(self, nx, ny):
         grid = LOCATIONS[self.cur_loc]["map"]
         for cx, cy in [(nx, ny), (nx+self.psize, ny), (nx, ny+self.psize), (nx+self.psize, ny+self.psize)]:
-            c, r = int(cx // 40), int(cy // 40)
-            if 0 <= r < 12 and 0 <= c < 20 and grid[r][c] in ("1", "4", "5", "6"):
+            c = int(cx // 40)
+            map_row = 11 - int(cy // 40)  # Карта рисуется сверху вниз, координаты игрока — снизу вверх.
+            if 0 <= map_row < 12 and 0 <= c < 20 and grid[map_row][c] in ("1", "4", "5", "6"):
                 return False
         return True
 
@@ -193,9 +194,10 @@ class GameRoot(FloatLayout):
             self.show_world()
             return
 
-        c, r = int((self.px + 14) // 40), int((self.py + 14) // 40)
-        if not (0 <= r < 12 and 0 <= c < 20): return
-        tile = LOCATIONS[self.cur_loc]["map"][r][c]
+        c = int((self.px + 14) // 40)
+        map_row = 11 - int((self.py + 14) // 40)
+        if not (0 <= map_row < 12 and 0 <= c < 20): return
+        tile = LOCATIONS[self.cur_loc]["map"][map_row][c]
         if tile == "7":
             play_sfx("door"); self.move_dir = {k: False for k in self.move_dir}; self.show_shop("Добро пожаловать в Магазин!")
         elif tile == "8":
@@ -206,12 +208,18 @@ class GameRoot(FloatLayout):
             if any(m["hp"] > 0 for m in TEAM):
                 self.move_dir = {k: False for k in self.move_dir}; self.start_battle(is_boss=True)
         elif tile == "2":
-            if self.step_cd > 0: self.step_cd -= 1
-            elif random.random() < 0.04:
-                if any(m["hp"] > 0 for m in TEAM):
-                    self.move_dir = {k: False for k in self.move_dir}; self.start_battle(is_boss=False)
-                else:
-                    self.step_cd = 60
+            # Проверяем встречу не каждый кадр, а примерно раз в полсекунды.
+            self.step_cd += 1
+            if self.step_cd >= 30:
+                self.step_cd = 0
+                if random.random() < 0.12:
+                    if any(m["hp"] > 0 for m in TEAM):
+                        self.move_dir = {k: False for k in self.move_dir}
+                        self.start_battle(is_boss=False)
+                    else:
+                        self.step_cd = 30
+        else:
+            self.step_cd = 0
 
     def show_shop(self, msg):
         self.state = "SHOP"; self.clear_ui()
@@ -493,13 +501,24 @@ class GameRoot(FloatLayout):
         else:
             self.b_log = f"{self.enemy['name']} вырвался!"; self.draw_battle(); Clock.schedule_once(self.b_enemy_turn, 0.9)
 
-        def b_heal(self, *args):
-        if self.b_lock: return
+    def b_heal(self, *args):
+        if self.b_lock:
+            return
         hi = next((i for i in INVENTORY if i["type"] == "heal"), None)
-        if not hi or hi["count"] <= 0: self.b_log = "Аптечки закончились!"; self.draw_battle(); return
-        self.b_lock = True; hi["count"] -= 1; play_sfx("heal")
+        if not hi or hi["count"] <= 0:
+            self.b_log = "Аптечки закончились!"
+            self.draw_battle()
+            return
+        if self.fighter["hp"] >= self.fighter["max_hp"]:
+            self.b_log = "Здоровье уже полностью восстановлено!"
+            self.draw_battle()
+            return
+        self.b_lock = True
+        hi["count"] -= 1
+        play_sfx("heal")
         self.fighter["hp"] = min(self.fighter["max_hp"], self.fighter["hp"] + 30)
-        self.b_log = f"Аптечка: HP {self.fighter['hp']}/{self.fighter['max_hp']}!"; self.draw_battle()
+        self.b_log = f"Аптечка: HP {self.fighter['hp']}/{self.fighter['max_hp']}!"
+        self.draw_battle()
         Clock.schedule_once(self.b_enemy_turn, 0.9)
 
     def finish_battle(self):
